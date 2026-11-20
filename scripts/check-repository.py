@@ -76,6 +76,8 @@ for name, version in {
     "openidconnect": "4.0.1",
     "rsa": "0.9.10",
     "crypto-bigint": "0.5.5",
+    "chrono": "0.4.45",
+    "chrono-tz": "0.10.4",
 }.items():
     if packages.get(name) != version:
         errors.append("Re-review the narrowly scoped advisory exception for " + name)

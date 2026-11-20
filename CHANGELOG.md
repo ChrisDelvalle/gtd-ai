@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-20 — security maintenance
+
+- Update the adapter's Hono and Node server dependencies to patched releases.
+- Document the unmaintained calendar dependencies and the required migration;
+  retain narrowly scoped maintenance-notice exceptions without suppressing new
+  vulnerability findings.
+
 ## 2026-11-10 — priority and ordering
 
 - Use an active project's deadline when a committed task has no deadline of its own.

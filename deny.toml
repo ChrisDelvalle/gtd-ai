@@ -9,6 +9,10 @@ version = 2
 ignore = [
   { id = "RUSTSEC-2023-0071", reason = "Public-key verification only; GTD never signs/decrypts with the rsa crate" },
   { id = "RUSTSEC-2026-0387", reason = "Transitive rsa verification uses public inputs, not secret-integer operations" },
+  # Maintenance notices, not disclosed vulnerabilities. Exact versions are
+  # guarded by check-repository.py; migration scope is in dependency-review.md.
+  { id = "RUSTSEC-2026-0543", reason = "chrono maintenance ended; no patched version; calendar migration tracked in docs/dependency-review.md" },
+  { id = "RUSTSEC-2026-0555", reason = "chrono-tz maintenance ended; no patched version; timezone migration tracked in docs/dependency-review.md" },
 ]
 
 [licenses]

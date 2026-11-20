@@ -30,6 +30,27 @@ All other advisory findings from the preparation audit were resolved by updating
 the affected lockfile entries and retesting. This is a point-in-time assessment;
 future CI advisory results take precedence.
 
+## Calendar library maintenance
+
+The November 20, 2026 review found two new maintenance notices:
+[chrono (RUSTSEC-2026-0543)](https://rustsec.org/advisories/RUSTSEC-2026-0543.html)
+and [chrono-tz (RUSTSEC-2026-0555)](https://rustsec.org/advisories/RUSTSEC-2026-0555.html).
+Neither reports a vulnerability or offers a patched version. The exact locked
+versions, `chrono 0.4.45` and `chrono-tz 0.10.4`, are temporarily excepted by
+advisory ID and guarded by the repository check. New vulnerability advisories
+still fail the audit.
+
+Replacement is follow-up work, not resolved by this exception. GTD uses these
+types throughout recurrence, date-only constraints, work blocks, ranking, and
+OAuth; `rrule`, `openidconnect`, and other dependencies also use them. Assess a
+maintained replacement such as Jiff, including upstream dependency support,
+before the next dependency review (by December 20, 2026). Migration must preserve
+stored formats, timezone and DST behavior, recurrence results, and frozen
+snapshots. Timezone database updates are a particular concern now that upstream
+maintenance has ended; do not treat the current bundled rules as permanently
+current. Keep these two exceptions separate from the RSA usage exceptions and
+remove them once the dependency graph no longer includes the affected crates.
+
 ## Redistributed notices
 
 The frontend build emits `THIRD_PARTY_NOTICES.txt` and preserves inline legal
