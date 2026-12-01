@@ -64,10 +64,15 @@ fn invitations_require_admin_recent_auth_and_bound_identity() {
         )
         .unwrap();
     let identity = recent(&pa);
-    for timestamp in [
-        chrono::Utc::now().timestamp() - 301,
-        chrono::Utc::now().timestamp() + 60,
-    ] {
+    // Match the clock that enforces the boundary, including Docker VM skew.
+    let database_now: i64 = database
+        .query_one(
+            "SELECT floor(extract(epoch FROM clock_timestamp()))::bigint",
+            &[],
+        )
+        .unwrap()
+        .get(0);
+    for timestamp in [database_now - 301, database_now + 60] {
         let expired = WebsiteIdentity::from_verified_session(&pa, timestamp);
         assert_eq!(
             store

@@ -54,3 +54,11 @@ passed on its first attempt: 400 Chromium and 399 WebKit tests, plus source,
 dependency/security, installation and demo checks. Browser JSON artifacts were
 verified. A follow-up corrects the demo JSON output path and makes missing result
 artifacts an error; that path was independently verified with a demo browser test.
+
+## Database clock boundaries
+
+Recent-authentication tests construct their boundary timestamps from PostgreSQL's
+clock, which enforces the policy. A host-relative 301-second timestamp can fall
+inside the 300-second database window if a VM clock differs or is corrected. The
+test retains the 301-second expiration and future-authentication assertions; the
+authentication policy and retry settings are unchanged.
