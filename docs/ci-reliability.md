@@ -62,3 +62,13 @@ clock, which enforces the policy. A host-relative 301-second timestamp can fall
 inside the 300-second database window if a VM clock differs or is corrected. The
 test retains the 301-second expiration and future-authentication assertions; the
 authentication policy and retry settings are unchanged.
+
+The inline agent-notes draft test declares that its synthetic host supports only
+inline mode and waits for fallback expansion before inspecting the draft. It
+previously left display requests unanswered, introducing implicit four-second
+bridge timeouts. Repetition also captured missed expansion clicks during iframe
+shrink: the draft value remained intact, but the surface stayed in preview. The
+fixture now waits for the host height to match the rendered surface and for scroll
+clamping to paint before the next click. Dedicated display-timeout tests retain
+the unresponsive-host scenario. The draft test retains its collapse/reopen and
+saved-value assertions without retries or forced clicks.

@@ -414,7 +414,8 @@ test("card agent notes use the bridge and retain drafts when collapsed", async (
           send = (v: any) =>
             frame.contentWindow!.postMessage({ jsonrpc: "2.0", ...v }, "*");
         if (m.method === "ui/initialize")
-          send({ id: m.id, result: { hostContext: { theme: "light" } } });
+          // Exercise local fallback, with no implicit display timeout.
+          send({ id: m.id, result: { hostContext: { theme: "light", availableDisplayModes: ["inline"] } } });
         if (m.method === "ui/notifications/initialized")
           send({
             method: "ui/notifications/tool-result",
@@ -474,7 +475,16 @@ test("card agent notes use the bridge and retain drafts when collapsed", async (
   await page.screenshot({ path: info.outputPath("card-agent-notes.png") });
   await frame.getByRole("button", { name: "Return to preview", exact: true }).click();
   await expect(panel).not.toBeVisible();
+  // The host resizes this iframe asynchronously. Its shrink also clamps the
+  // outer document's scroll position after viewing the Save button below.
+  await expect.poll(async () => {
+    const host = await page.locator("iframe").boundingBox();
+    const content = await frame.locator(".widget-surface").boundingBox();
+    return !!host && !!content && Math.abs(host.height-content.height)<2;
+  }).toBeTruthy();
+  await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
   await frame.getByRole("button", { name: "Expand view", exact: true }).click();
+  await expect(frame.locator(".widget-surface")).toHaveAttribute("data-display", "fallback");
   await expect(panel.getByRole("textbox", {name:"Agent notes",exact:true})).toHaveValue("Keep this card draft.");
   await panel.getByRole("button", { name: "Save agent notes" }).click();
   await expect(panel.locator(".agent-notes-body")).toHaveText(
