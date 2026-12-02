@@ -119,7 +119,8 @@ test('authenticated HTTP boundary, transport, metadata and failure recovery',asy
       assert.equal(initialized.status,200);
       assert.equal(initialized.body.result.capabilities.resources,undefined);
       const listed=await send({jsonrpc:'2.0',id:3,method:'tools/list'},{headers});
-      assert.equal(listed.body.result.tools.length,19);
+      assert.equal(listed.body.result.tools.length,17);
+      assert.ok(listed.body.result.tools.every(t=>!t.name.startsWith('gtd_ui_')));
       for(const tool of listed.body.result.tools) {
         assert.equal(tool._meta.ui?.resourceUri,undefined);
         assert.equal(tool._meta['openai/outputTemplate'],undefined);
@@ -131,6 +132,10 @@ test('authenticated HTTP boundary, transport, metadata and failure recovery',asy
       const assets=await send({jsonrpc:'2.0',id:4,method:'resources/list'},{headers});
       if(assets.body.error) assert.equal(assets.body.error.code,-32601);
       else assert.deepEqual(assets.body.result.resources,[]);
+      const before=seen.length;
+      for(const name of ['gtd_ui_read','gtd_ui_write'])
+        assert.equal((await send(call(name,{}),{headers})).body.error.code,-32602);
+      assert.equal(seen.length,before);
       const original=await send({jsonrpc:'2.0',id:5,method:'tools/list'});
       assert.ok(original.body.result.tools.find(t=>t.name==='show_gtd')._meta.ui.resourceUri);
     });

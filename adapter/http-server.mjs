@@ -109,8 +109,11 @@ export async function createAuthenticatedAdapter(input, {bundle = presentation()
     const uiEnabled=config.uiEnabled!==false && ingress.uiHost!=='none';
     const asset=uiEnabled?authenticatedPresentation(bundle):undefined;
     const instructions=contract.instructions+'\n\n'+guidance.adapter_instruction_suffix[uiEnabled?'ui_enabled':'ui_disabled'];
-    return [ingress.host,{asset,uiEnabled,instructions,
-      descriptors:decorateTools(contract.tools,{uri:asset?.uri,uiEnabled,authenticated:true})}];
+    const descriptors=decorateTools(contract.tools,{uri:asset?.uri,uiEnabled,authenticated:true}).filter(tool=>{
+      const visibility=tool._meta?.ui?.visibility;
+      return ingress.uiHost!=='none' || !visibility?.includes('app') || visibility.includes('model');
+    });
+    return [ingress.host,{asset,uiEnabled,instructions,descriptors,allowedTools:new Set(descriptors.map(t=>t.name))}];
   }));
   const names=new Set(contract.tools.map(t=>t.name));
   const metadataPath='/.well-known/oauth-protected-resource/mcp';
@@ -142,7 +145,7 @@ export async function createAuthenticatedAdapter(input, {bundle = presentation()
       const host=singleHeader(req,'host'), origin=singleHeader(req,'origin');
       const ingress=config.ingresses.find(i=>i.host===host);
       if(!ingress) return reply(403,{error:'invalid_host'});
-      const {asset,descriptors,uiEnabled,instructions}=presentationByHost.get(ingress.host);
+      const {asset,descriptors,uiEnabled,instructions,allowedTools}=presentationByHost.get(ingress.host);
       const resource=ingress.resource ?? config.resource;
       if(origin===null || (origin!==undefined && !config.allowedOrigins.includes(origin))) return reply(403,{error:'invalid_origin'});
       // No proxy-controlled host reconstruction, URL queries, cookie identity,
@@ -193,7 +196,7 @@ export async function createAuthenticatedAdapter(input, {bundle = presentation()
       server.server.setRequestHandler(ListToolsRequestSchema,async()=>({tools:descriptors}));
       server.server.setRequestHandler(CallToolRequestSchema,async(request,extra)=>{
         const {name,arguments:args={}}=request.params;
-        if(!names.has(name)) throw new McpError(ErrorCode.InvalidParams,'Unknown tool');
+        if(!allowedTools.has(name)) throw new McpError(ErrorCode.InvalidParams,'Unknown tool');
         const pins=pinsFor(request.params);
         try {
           const toolStarted=performance.now();

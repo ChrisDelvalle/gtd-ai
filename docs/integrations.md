@@ -54,8 +54,8 @@ Never treat source IP as identity or weaken OAuth for a network restriction.
 The optional private endpoint reuses the website's HTTPS origin, existing GTD
 accounts, and ordinary MCP tools. Its OAuth resource is the exact private
 `https://<website_host>/mcp` URL. ChatGPT and Claude retain their own endpoints,
-clients, audiences, and source restrictions. This ingress serves tools without
-widget resources.
+clients, audiences, and source restrictions. This ingress serves ordinary agent
+tools without widget resources or app-only read/write facades.
 
 For a new installation, set `ingress = "tunnel"` and enable `[private_mcp]` in the
 installation configuration. This creates a separate loopback website gateway,
