@@ -204,13 +204,13 @@ class GatewayConfiguration(Installation):
         backend, edge = name+'-backend', name+'-edge'
         def docker(*args, check=True):
             return subprocess.run(['docker',*args],capture_output=True,text=True,check=check,timeout=45)
-        stub="""const http=require('node:http');for(const port of [20541,20543,20544])http.createServer((req,res)=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify({port,path:req.url}));}).listen(port,'127.0.0.1');"""
+        stub="""const http=require('node:http');for(const port of [20541,20543,20544])http.createServer((req,res)=>{res.setHeader('Content-Type','application/json');if(req.url.startsWith('/assets/'))res.setHeader('Cache-Control','public, max-age=31536000, immutable');res.end(JSON.stringify({port,path:req.url}));}).listen(port,'127.0.0.1');"""
         probe=r"""
 const http=require('node:http');
 function request(port,host,path){return new Promise((resolve,reject)=>{
  const req=http.request({host:'127.0.0.1',port,path,headers:{Host:host}},res=>{
   let text='';res.on('data',chunk=>text+=chunk);res.on('end',()=>{
-   let body;try{body=JSON.parse(text)}catch{};resolve({status:res.statusCode,body});
+   let body;try{body=JSON.parse(text)}catch{};resolve({status:res.statusCode,body,cache:res.headers['cache-control']});
   });
  });req.setTimeout(2000,()=>req.destroy(Error('Fixture request timeout')));req.on('error',reject);req.end();
 });}
@@ -221,7 +221,8 @@ function request(port,host,path){return new Promise((resolve,reject)=>{
   [20542,'tasks.example.com','/.well-known/oauth-protected-resource/mcp'],[20542,'tasks.example.com','/internal/profile'],
   [20546,'tasks.example.com','/mcp'],[20546,'chatgpt-mcp.example.com','/mcp'],
   [20546,'mcp.example.com','/.well-known/oauth-protected-resource/mcp'],
-  [20546,'auth.example.com','/.well-known/oauth-authorization-server/realms/gtd']];
+  [20546,'auth.example.com','/.well-known/oauth-authorization-server/realms/gtd'],
+  [20542,'tasks.example.com','/assets/style.css']];
  const results=[];for(const args of cases)results.push(await request(...args));
  process.stdout.write(JSON.stringify(results));
 })().catch(()=>{process.exitCode=1});
@@ -234,9 +235,10 @@ function request(port,host,path){return new Promise((resolve,reject)=>{
                    '--mount','type=bind,src='+str(candidate)+',dst=/etc/caddy/Caddyfile,readonly',
                    os.environ['GTD_TEST_STAGING_GATEWAY_IMAGE'],'caddy','run','--config','/etc/caddy/Caddyfile','--adapter','caddyfile')
             results=json.loads(docker('exec',backend,'node','-e',probe).stdout)
-            self.assertEqual([r['status'] for r in results],[200,200,200,404,404,200,200,200])
+            self.assertEqual([r['status'] for r in results],[200,200,200,404,404,200,200,200,200])
             self.assertEqual([results[i]['body']['port'] for i in (0,1,2,5,6,7)],[20541,20544,20544,20544,20544,20543])
-            self.assertEqual(results[-1]['body']['path'],'/realms/gtd/.well-known/openid-configuration')
+            self.assertEqual(results[7]['body']['path'],'/realms/gtd/.well-known/openid-configuration')
+            self.assertEqual(results[8]['cache'],'public, max-age=31536000, immutable')
         finally:
             docker('rm','--force',edge,check=False)
             docker('rm','--force',backend,check=False)

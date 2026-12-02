@@ -168,7 +168,6 @@ def gateway(website, layout):
     # separately so the configured website hostname can reach the explicit routes.
     return f'''http://:{layout.ports['website']} {{
     bind 127.0.0.1
-    header Cache-Control "no-store"
     header X-Content-Type-Options "nosniff"
     request_body {{
         max_size 4MB
