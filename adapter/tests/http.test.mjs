@@ -117,6 +117,7 @@ test('authenticated HTTP boundary, transport, metadata and failure recovery',asy
       assert.match(denied.headers.get('www-authenticate'),/https:\/\/tasks.invalid\//);
       const initialized=await send(init,{headers});
       assert.equal(initialized.status,200);
+      assert.equal(initialized.body.result.capabilities.resources,undefined);
       const listed=await send({jsonrpc:'2.0',id:3,method:'tools/list'},{headers});
       assert.equal(listed.body.result.tools.length,19);
       for(const tool of listed.body.result.tools) {
@@ -128,7 +129,8 @@ test('authenticated HTTP boundary, transport, metadata and failure recovery',asy
       assert.equal(seen.at(-1).resource,'https://tasks.invalid/mcp');
       assert.equal(seen.at(-1).launch,undefined);
       const assets=await send({jsonrpc:'2.0',id:4,method:'resources/list'},{headers});
-      assert.ok(!assets.body.result?.resources?.length);
+      if(assets.body.error) assert.equal(assets.body.error.code,-32601);
+      else assert.deepEqual(assets.body.result.resources,[]);
       const original=await send({jsonrpc:'2.0',id:5,method:'tools/list'});
       assert.ok(original.body.result.tools.find(t=>t.name==='show_gtd')._meta.ui.resourceUri);
     });
