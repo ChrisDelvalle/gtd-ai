@@ -78,9 +78,15 @@ for name, version in {
     "crypto-bigint": "0.5.5",
     "chrono": "0.4.45",
     "chrono-tz": "0.10.4",
+    "ed25519-dalek": "2.2.0",
+    "curve25519-dalek": "4.1.3",
 }.items():
     if packages.get(name) != version:
         errors.append("Re-review the narrowly scoped advisory exception for " + name)
+if tomllib.loads((root / "rust-toolchain.toml").read_text())["toolchain"]["channel"] != "1.93.0":
+    errors.append("Re-review the AVX-512 advisory exception before changing the stable compiler")
+if "rust:1.93-bookworm@sha256:" not in (root / "deploy/multi-user/Dockerfile").read_text():
+    errors.append("Re-review the AVX-512 advisory exception before changing the image compiler")
 for path in (root / "src").rglob("*.rs"):
     if re.search(
         r"CoreRsaPrivateSigningKey|rsa::RsaPrivateKey|rsa::pkcs1v15::DecryptingKey",

@@ -30,6 +30,21 @@ All other advisory findings from the preparation audit were resolved by updating
 the affected lockfile entries and retesting. This is a point-in-time assessment;
 future CI advisory results take precedence.
 
+## Curve25519 backend advisory
+
+[RUSTSEC-2026-0620](https://rustsec.org/advisories/RUSTSEC-2026-0620.html) affects
+the AVX-512 backend of `curve25519-dalek`. The locked `4.1.3`, reached through
+`openidconnect 4.0.1` and `ed25519-dalek 2.2.0`, enables that backend only with a
+nightly compiler. The advisory explicitly lists stable compilation as a
+workaround for this version. Supported local, CI, and container builds use stable
+Rust 1.93.0 and do not enter the affected backend. Nightly builds are unsupported.
+
+The exact advisory exception is guarded by the locked dependency versions, the
+repository toolchain pin, and the container compiler pin. Reassess it before
+changing these inputs. Remove it when the upstream OIDC dependency supports a
+patched Curve25519 release. The advisory's patched major version cannot replace
+this transitive dependency through a compatible lockfile update.
+
 ## Calendar library maintenance
 
 The November 20, 2026 review found two new maintenance notices:
