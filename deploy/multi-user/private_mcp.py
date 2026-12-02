@@ -164,7 +164,10 @@ def gateway(website, layout):
     host = hostname(parsed.hostname, layout)
     if website != 'https://'+host+'/':
         raise ValueError('Private website must be a canonical HTTPS origin')
-    return f'''http://127.0.0.1:{layout.ports['website']} {{
+    # An IP in the site address adds an implicit Host matcher. Bind the listener
+    # separately so the configured website hostname can reach the explicit routes.
+    return f'''http://:{layout.ports['website']} {{
+    bind 127.0.0.1
     header Cache-Control "no-store"
     header X-Content-Type-Options "nosniff"
     request_body {{

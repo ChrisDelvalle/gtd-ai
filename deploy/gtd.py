@@ -205,7 +205,7 @@ def ingress(value, layout):
         private_gateway = private_mcp.gateway("https://"+value["website_host"]+"/", layout) if private else ""
         return (
             """{\n    admin off\n    persist_config off\n    auto_https off\n    servers {\n        trusted_proxies static 127.0.0.1/32\n        client_ip_headers CF-Connecting-IP\n        trusted_proxies_strict\n    }\n}\n"""
-            + f"http://127.0.0.1:{layout.ports['public_gateway']} {{\n"
+            + f"http://:{layout.ports['public_gateway']} {{\n    bind 127.0.0.1\n"
             + common
             + auth
             + ("" if private else web)
