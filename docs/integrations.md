@@ -82,6 +82,8 @@ Use a browser on the computer running Hermes for the initial authorization.
 Keycloak registers the exact callback `http://127.0.0.1:27890/callback` with
 mandatory PKCE S256. The client is public and needs no client secret. The callback
 listener is local to that computer; it does not need an inbound tailnet port.
+The same client registration works across authorized tailnet devices. Each
+Hermes installation signs in separately and keeps its own tokens.
 
 Add this entry to the intended Hermes profile's MCP configuration:
 

@@ -176,7 +176,9 @@ def gateway(website, layout):
     @website host {host}
     handle @website {{
 {routes(layout.ports['adapter'])}        @internal path /internal /internal/*
-        respond @internal 404
+        handle @internal {{
+            respond 404
+        }}
         handle {{
             reverse_proxy 127.0.0.1:{layout.ports['service']}
         }}
