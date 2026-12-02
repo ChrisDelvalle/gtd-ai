@@ -35,7 +35,7 @@ class Layout:
             ('database',4), ('public_gateway',5), ('search',6), ('identity_health',8))})
 
     def client_id(self, role):
-        if role not in ('website','chatgpt','claude','administration','resource'):
+        if role not in ('website','chatgpt','claude','hermes','administration','resource'):
             raise ValueError('Unknown identity client role')
         return self.realm+'-'+role
 

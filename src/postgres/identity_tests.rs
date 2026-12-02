@@ -117,6 +117,26 @@ fn verified_http_identity_resolves_current_account_without_username_fallback() {
         "https://gtd.invalid/.well-known/oauth-protected-resource",
     )
     .unwrap();
+    let private_resource = "https://tasks.invalid/mcp";
+    let chatgpt_resource = "https://chatgpt.invalid/mcp";
+    let service = service
+        .with_chatgpt_resource(chatgpt_resource)
+        .unwrap()
+        .with_mcp_resource(private_resource)
+        .unwrap();
+    assert!(service.clone().with_mcp_resource(private_resource).is_err());
+    assert!(
+        service
+            .clone()
+            .with_mcp_resource("https://gtd.invalid/mcp")
+            .is_err()
+    );
+    assert!(
+        service
+            .clone()
+            .with_mcp_resource("https://tasks.invalid/wrong")
+            .is_err()
+    );
     let app = service.router();
     let runtime = tokio::runtime::Runtime::new().unwrap();
     let send = |token: Option<&str>, path: &str, extra: Option<(&str, &str)>| {
@@ -143,6 +163,66 @@ fn verified_http_identity_resolves_current_account_without_username_fallback() {
     };
     let a_token = signed(&claims("a"));
     let b_token = signed(&claims("b"));
+    for resource in [private_resource, chatgpt_resource] {
+        let mut value = claims("a");
+        value["aud"] = json!(resource);
+        let token = signed(&value);
+        assert_eq!(
+            send(
+                Some(&token),
+                "/internal/profile",
+                Some(("x-gtd-mcp-resource", resource))
+            )
+            .2["id"],
+            a.to_string()
+        );
+        assert_eq!(
+            send(Some(&token), "/internal/profile", None).0,
+            StatusCode::UNAUTHORIZED
+        );
+        assert_eq!(
+            send(
+                Some(&a_token),
+                "/internal/profile",
+                Some(("x-gtd-mcp-resource", resource))
+            )
+            .0,
+            StatusCode::UNAUTHORIZED
+        );
+        let other = if resource == private_resource {
+            chatgpt_resource
+        } else {
+            private_resource
+        };
+        assert_eq!(
+            send(
+                Some(&token),
+                "/internal/profile",
+                Some(("x-gtd-mcp-resource", other))
+            )
+            .0,
+            StatusCode::UNAUTHORIZED
+        );
+        value["exp"] = json!(0);
+        assert_eq!(
+            send(
+                Some(&signed(&value)),
+                "/internal/profile",
+                Some(("x-gtd-mcp-resource", resource))
+            )
+            .0,
+            StatusCode::UNAUTHORIZED
+        );
+    }
+    assert_eq!(
+        send(
+            Some(&a_token),
+            "/internal/profile",
+            Some(("x-gtd-mcp-resource", "https://unknown.invalid/mcp"))
+        )
+        .0,
+        StatusCode::BAD_REQUEST
+    );
     let tool = |token: &str, name: &str, value: Value| {
         let request = Request::builder()
             .method("POST")
@@ -317,6 +397,17 @@ fn verified_http_identity_resolves_current_account_without_username_fallback() {
         .unwrap();
     assert_eq!(
         send(Some(&a_token), "/internal/profile", None).0,
+        StatusCode::FORBIDDEN
+    );
+    let mut private_claims = claims("a");
+    private_claims["aud"] = json!(private_resource);
+    assert_eq!(
+        send(
+            Some(&signed(&private_claims)),
+            "/internal/profile",
+            Some(("x-gtd-mcp-resource", private_resource))
+        )
+        .0,
         StatusCode::FORBIDDEN
     );
     assert_eq!(

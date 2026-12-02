@@ -20,16 +20,19 @@ const init={jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion:'2025
 const call=(name,args={},meta)=>({jsonrpc:'2.0',id:2,method:'tools/call',params:{name,arguments:args,...(meta?{_meta:meta}:{})}});
 
 test('authenticated HTTP boundary, transport, metadata and failure recovery',async t=>{
-  const seen=[], logs=[]; let fail, profileFailure;
+  const seen=[], logs=[], profiles=[]; let fail, profileFailure;
   const rust=createServer(async(req,res)=>{
     res.setHeader('Content-Type','application/json');
     if(req.url==='/internal/contract') return res.end(JSON.stringify({contract_version:1,environment:'staging',version:'0.18.0',instructions:'Fixture',tools}));
     const identity=req.headers.authorization==='Bearer a'?a:req.headers.authorization==='Bearer b'?b:null;
     if(!identity || profileFailure) {res.statusCode=profileFailure?.status??401;return res.end(JSON.stringify({error:profileFailure?.error??'invalid_token'}));}
-    if(req.url==='/internal/profile') return res.end(JSON.stringify({id:identity,name:'Fixture',timezone:'Europe/Paris'}));
+    if(req.url==='/internal/profile') {
+      profiles.push(req.headers['x-gtd-mcp-resource']);
+      return res.end(JSON.stringify({id:identity,name:'Fixture',timezone:'Europe/Paris'}));
+    }
     let raw='';for await(const chunk of req)raw+=chunk;
     const args=JSON.parse(raw);
-    seen.push({path:req.url,identity,args,id:req.headers['x-request-id'],account:req.headers['x-gtd-expected-account'],environment:req.headers['x-gtd-expected-environment']});
+    seen.push({path:req.url,identity,args,id:req.headers['x-request-id'],account:req.headers['x-gtd-expected-account'],environment:req.headers['x-gtd-expected-environment'],resource:req.headers['x-gtd-mcp-resource'],launch:req.headers['x-gtd-widget-launch']});
     if(fail){res.statusCode=fail.status;return res.end(JSON.stringify(fail.body));}
     const value={id:identity,args};
     res.end(JSON.stringify({content:[{type:'text',text:'Fixture result'}],structuredContent:value}));
@@ -37,7 +40,8 @@ test('authenticated HTTP boundary, transport, metadata and failure recovery',asy
   const backendOrigin=await listen(rust);
   const config={resource,issuer,environment:'staging',backendOrigin,port:0,ingresses:[
     {host:'mcp.invalid',metadataOrigin:'https://mcp.invalid',uiHost:'claude'},
-    {host:'127.0.0.1:18444',metadataOrigin:'http://127.0.0.1:18444',uiHost:'openai'}]};
+    {host:'127.0.0.1:18444',metadataOrigin:'http://127.0.0.1:18444',uiHost:'openai'},
+    {host:'tasks.invalid',metadataOrigin:'https://tasks.invalid',resource:'https://tasks.invalid/mcp',uiHost:'none'}]};
   const app=await createAuthenticatedAdapter(config,{bundle,log:e=>logs.push(e)});
   const address=await listen(app);
   const send=async(message=init,{token='a',path='/mcp',method='POST',headers={}}={})=>{
@@ -101,6 +105,33 @@ test('authenticated HTTP boundary, transport, metadata and failure recovery',asy
       const response=await send(init,{headers:{'X-Request-ID':'private-untrusted-string'}});
       assert.notEqual(response.headers.get('x-request-id'),'private-untrusted-string');
     });
+    await t.test('private tools-only ingress binds authentication and omits widget presentation',async()=>{
+      const headers={Host:'tasks.invalid','X-GTD-MCP-Resource':resource,'X-Forwarded-Host':'mcp.invalid'};
+      for(const path of ['/.well-known/oauth-protected-resource','/.well-known/oauth-protected-resource/mcp']) {
+        const response=await send(null,{headers,path,method:'GET',token:null});
+        assert.equal(response.body.resource,'https://tasks.invalid/mcp');
+        assert.equal(response.headers.get('cache-control'),'no-store');
+      }
+      const denied=await send(init,{headers,token:null});
+      assert.equal(denied.status,401);
+      assert.match(denied.headers.get('www-authenticate'),/https:\/\/tasks.invalid\//);
+      const initialized=await send(init,{headers});
+      assert.equal(initialized.status,200);
+      const listed=await send({jsonrpc:'2.0',id:3,method:'tools/list'},{headers});
+      assert.equal(listed.body.result.tools.length,19);
+      for(const tool of listed.body.result.tools) {
+        assert.equal(tool._meta.ui?.resourceUri,undefined);
+        assert.equal(tool._meta['openai/outputTemplate'],undefined);
+      }
+      await send(call('show_gtd',{}),{headers});
+      assert.equal(profiles.at(-1),'https://tasks.invalid/mcp');
+      assert.equal(seen.at(-1).resource,'https://tasks.invalid/mcp');
+      assert.equal(seen.at(-1).launch,undefined);
+      const assets=await send({jsonrpc:'2.0',id:4,method:'resources/list'},{headers});
+      assert.ok(!assets.body.result?.resources?.length);
+      const original=await send({jsonrpc:'2.0',id:5,method:'tools/list'});
+      assert.ok(original.body.result.tools.find(t=>t.name==='show_gtd')._meta.ui.resourceUri);
+    });
     await t.test('bounded protocol inputs and duplicate credentials',async()=>{
       assert.equal((await send([init])).status,400);
       assert.equal((await send(call('unknown_tool'))).body.error.code,-32602);
@@ -151,4 +182,8 @@ test('configuration cannot select untrusted upstreams or ambiguous ingress',()=>
   assert.throws(()=>validateConfig({...config,resource:resource+'?token=secret'}));
   assert.throws(()=>validateConfig({...config,ingresses:[...config.ingresses,...config.ingresses]}));
   assert.throws(()=>validateConfig({...config,ingresses:[{...config.ingresses[0],host:'evil.invalid'}]}));
+  const plain={host:'tasks.invalid',metadataOrigin:'https://tasks.invalid',resource:'https://tasks.invalid/mcp',uiHost:'none'};
+  assert.equal(validateConfig({...config,ingresses:[plain]}).ingresses[0].uiHost,'none');
+  for(const change of [{resource:undefined},{resource},{launchMode:'deferred'},{uiHost:'hermes'}])
+    assert.throws(()=>validateConfig({...config,ingresses:[{...plain,...change}]}));
 });

@@ -117,6 +117,26 @@ class Installation(unittest.TestCase):
             with self.assertRaises(ValueError):
                 gtd.config(self.path)
 
+    def test_private_mcp_is_optional_and_cannot_use_public_website_ingress(self):
+        self.path.write_text(self.source.replace('enabled = false','enabled = true'))
+        with self.assertRaises(ValueError):
+            gtd.config(self.path)
+        self.path.write_text(self.path.read_text().replace('ingress = "direct"','ingress = "tunnel"'))
+        value, root, layout = gtd.config(self.path)
+        gateway = gtd.ingress(value,layout)
+        public, private = gateway.split('http://127.0.0.1:20542',1)
+        self.assertNotIn('tasks.example.com',public)
+        self.assertIn('host tasks.example.com',private)
+        self.assertIn('/.well-known/oauth-protected-resource/mcp',private)
+        self.assertIn('reverse_proxy 127.0.0.1:20544',private)
+        with (patch.object(gtd,'run',return_value='sha256:'+'a'*64),
+              patch.object(gtd.os,'getuid',return_value=1000),patch.object(gtd.os,'getgid',return_value=1000)):
+            gtd.initialize(value,root,layout)
+        app = json.loads((root/'service/config.json').read_text())
+        self.assertEqual(app['additional_mcp_resources'],['https://tasks.example.com/mcp'])
+        self.assertEqual(app['website']['oauth_clients'][-1],'gtd-hermes')
+        self.assertEqual(gtd.private_mcp.client_ids(json.loads((root/'manifest.json').read_text()),layout)[-1],'gtd-hermes')
+
 
 if __name__ == "__main__":
     unittest.main()

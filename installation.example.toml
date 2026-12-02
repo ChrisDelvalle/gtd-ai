@@ -14,3 +14,8 @@ ingress = "direct"
 # Leave empty for general OAuth-capable MCP clients. See docs/integrations.md.
 claude_ranges = []
 chatgpt_ranges = []
+
+# Optional MCP access through a Tailscale-only HTTPS proxy for the website.
+# Requires ingress = "tunnel". The website then leaves the public gateway.
+[private_mcp]
+enabled = false

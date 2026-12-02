@@ -8,6 +8,7 @@ import uuid
 from urllib.parse import urlsplit
 
 from stack_config import STAGING, PRODUCTION, hostname, require_layout
+import private_mcp
 
 REALM = STAGING.realm
 
@@ -130,6 +131,8 @@ def _configure(admin, manifest, website_secret, administration_secret, *, layout
     if 'integrations' in manifest:
         for integration in ('chatgpt','claude'):
             next(d for d in definitions if d['clientId']==layout.client_id(integration))['enabled'] = integration in manifest['integrations']
+    if manifest.get('private_mcp') is True:
+        definitions.extend(private_mcp.definitions(manifest, layout))
     observed = admin.request(prefix+'/clients')
     for definition in definitions:
         current = next((c for c in observed if c['clientId'] == definition['clientId']), None)

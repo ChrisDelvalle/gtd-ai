@@ -40,10 +40,11 @@ export function validateConfig(input) {
   for (const ingress of config.ingresses) {
     const origin = exactURL(ingress.metadataOrigin+'/',{loopback:true});
     if (origin.origin !== ingress.metadataOrigin || origin.host !== ingress.host || hosts.has(ingress.host) ||
-        !['openai','claude'].includes(ingress.uiHost)) throw Error('Invalid ingress');
+        !['openai','claude','none'].includes(ingress.uiHost)) throw Error('Invalid ingress');
     if (ingress.resource !== undefined &&
-        (ingress.uiHost !== 'openai' || exactURL(ingress.resource).href !== origin.origin+'/mcp'))
+        (!['openai','none'].includes(ingress.uiHost) || exactURL(ingress.resource).href !== origin.origin+'/mcp'))
       throw Error('Invalid ingress resource');
+    if (ingress.uiHost === 'none' && ingress.resource === undefined) throw Error('Private ingress requires its resource');
     if (ingress.launchMode !== undefined &&
         (ingress.uiHost !== 'openai' || !['requested','full','deferred','nearby','summaries'].includes(ingress.launchMode)))
       throw Error('Invalid widget launch mode');
@@ -104,13 +105,14 @@ export async function createAuthenticatedAdapter(input, {bundle = presentation()
   const contract=await backend('/internal/contract');
   if(contract.contract_version!==1 || contract.environment!==config.environment || typeof contract.instructions!=='string' ||
       typeof contract.version!=='string') throw Error('Incompatible backend contract');
-  const uiEnabled=config.uiEnabled!==false;
   const presentationByHost=new Map(config.ingresses.map(ingress=>{
-    const asset=authenticatedPresentation(bundle);
-    return [ingress.host,{asset,descriptors:decorateTools(contract.tools,{uri:asset.uri,uiEnabled,authenticated:true})}];
+    const uiEnabled=config.uiEnabled!==false && ingress.uiHost!=='none';
+    const asset=uiEnabled?authenticatedPresentation(bundle):undefined;
+    const instructions=contract.instructions+'\n\n'+guidance.adapter_instruction_suffix[uiEnabled?'ui_enabled':'ui_disabled'];
+    return [ingress.host,{asset,uiEnabled,instructions,
+      descriptors:decorateTools(contract.tools,{uri:asset?.uri,uiEnabled,authenticated:true})}];
   }));
   const names=new Set(contract.tools.map(t=>t.name));
-  const instructions=contract.instructions+'\n\n'+guidance.adapter_instruction_suffix[uiEnabled?'ui_enabled':'ui_disabled'];
   const metadataPath='/.well-known/oauth-protected-resource/mcp';
   let active=0, bufferedBodies=0;
   const http=createServer({maxHeaderSize:24*1024},async(req,res)=>{
@@ -140,7 +142,7 @@ export async function createAuthenticatedAdapter(input, {bundle = presentation()
       const host=singleHeader(req,'host'), origin=singleHeader(req,'origin');
       const ingress=config.ingresses.find(i=>i.host===host);
       if(!ingress) return reply(403,{error:'invalid_host'});
-      const {asset,descriptors}=presentationByHost.get(ingress.host);
+      const {asset,descriptors,uiEnabled,instructions}=presentationByHost.get(ingress.host);
       const resource=ingress.resource ?? config.resource;
       if(origin===null || (origin!==undefined && !config.allowedOrigins.includes(origin))) return reply(403,{error:'invalid_origin'});
       // No proxy-controlled host reconstruction, URL queries, cookie identity,

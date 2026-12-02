@@ -28,6 +28,7 @@ from operator_identity import private_read, load_operator, replace_bootstrap, co
 from postgres_bundle import Session
 from recovery_ops import ProviderRecovery
 from gtd_backup import atomic_json, lock
+import private_mcp
 
 VERSION = tomllib.loads((ROOT / "Cargo.toml").read_text())["package"]["version"]
 IMAGES = {
@@ -49,7 +50,7 @@ def config(path):
         "integrations",
         "ingress",
     }
-    allowed = required | {"chatgpt_host", "claude_ranges", "chatgpt_ranges"}
+    allowed = required | {"chatgpt_host", "claude_ranges", "chatgpt_ranges", "private_mcp"}
     if set(value) - allowed or required - set(value):
         raise ValueError(
             "Installation has missing or unknown fields; compare installation.example.toml"
@@ -93,6 +94,12 @@ def config(path):
         if not isinstance(value[key], list) or len(value[key]) > 256:
             raise ValueError("Invalid source ranges")
         value[key] = [str(ipaddress.ip_network(c, strict=True)) for c in value[key]]
+    private = value.get("private_mcp", {})
+    if (not isinstance(private, dict) or set(private) - {"enabled"}
+            or type(private.get("enabled", False)) is not bool):
+        raise ValueError("private_mcp accepts only an enabled boolean")
+    if private.get("enabled", False) and value["ingress"] != "tunnel":
+        raise ValueError("Private MCP requires loopback ingress and a private HTTPS website proxy")
     return value, root, layout
 
 
@@ -194,14 +201,17 @@ def ingress(value, layout):
         )
     if value["ingress"] == "tunnel":
         routes = routes.replace("remote_ip ", "client_ip ")
+        private = value.get("private_mcp", {}).get("enabled", False)
+        private_gateway = private_mcp.gateway("https://"+value["website_host"]+"/", layout) if private else ""
         return (
             """{\n    admin off\n    persist_config off\n    auto_https off\n    servers {\n        trusted_proxies static 127.0.0.1/32\n        client_ip_headers CF-Connecting-IP\n        trusted_proxies_strict\n    }\n}\n"""
             + f"http://127.0.0.1:{layout.ports['public_gateway']} {{\n"
             + common
             + auth
-            + web
+            + ("" if private else web)
             + routes
             + "    respond 404\n}\n"
+            + private_gateway
         )
     hosts = [value["website_host"], value["auth_host"]]
     if "claude" in value["integrations"]:
@@ -254,6 +264,8 @@ def initialize(value, root, layout):
         ingress=value["ingress"],
         project=layout.project + "-" + manifest["database_identity"][:8],
     )
+    if value.get("private_mcp", {}).get("enabled", False):
+        manifest["private_mcp"] = True
     app = private_read(root / "service/config.json")
     adapter = private_read(root / "adapter/config.json")
     adapter["ingresses"] = []
@@ -285,6 +297,8 @@ def initialize(value, root, layout):
                 "uiHost": "claude",
             }
         ]
+    if manifest.get("private_mcp"):
+        app, adapter = private_mcp.configuration(manifest, app, adapter, layout)
     atomic_json(root / "service/config.json", app)
     atomic_json(root / "adapter/config.json", adapter)
     (root / "gateway/Caddyfile").write_text(ingress(value, layout))
@@ -318,7 +332,7 @@ def provider(root, manifest, layout):
         manifest["issuer"],
         "admin-cli",
         "unused",
-        tuple(layout.client_id(role) for role in ("website", "chatgpt", "claude")),
+        private_mcp.client_ids(manifest, layout),
         time.monotonic() + 180,
     )
     journal = root / "operator/identity.json"

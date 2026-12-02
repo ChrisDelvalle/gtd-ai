@@ -36,6 +36,8 @@ struct Config {
     diagnostics_file: Option<PathBuf>,
     openai_health_origin: Option<String>,
     chatgpt_resource: Option<String>,
+    #[serde(default)]
+    additional_mcp_resources: Vec<String>,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -206,6 +208,11 @@ fn prepare(config: Config) -> Result<Prepared, &'static str> {
         service = service
             .with_chatgpt_resource(&resource)
             .map_err(|_| "chatgpt_resource")?;
+    }
+    for resource in config.additional_mcp_resources {
+        service = service
+            .with_mcp_resource(&resource)
+            .map_err(|_| "mcp_resource")?;
     }
     Ok((config.listen, service, website, background))
 }

@@ -14,6 +14,7 @@ use axum::{
 };
 use serde_json::{Value, json};
 use std::{
+    collections::BTreeMap,
     sync::Arc,
     time::{Duration, Instant},
 };
@@ -24,7 +25,7 @@ use uuid::Uuid;
 pub struct Service {
     store: Store,
     verifier: Verifier,
-    chatgpt: Option<(String, Verifier)>,
+    mcp_resources: BTreeMap<String, Verifier>,
     metadata: String,
     admission: Arc<Semaphore>,
     operations: Option<super::operations::Operations>,
@@ -41,7 +42,7 @@ impl Service {
         Ok(Self {
             store,
             verifier,
-            chatgpt: None,
+            mcp_resources: BTreeMap::new(),
             metadata: protected_resource_metadata.into(),
             admission: Arc::new(Semaphore::new(32)),
             operations: None,
@@ -53,11 +54,21 @@ impl Service {
         self.operations = Some(operations.with_source("mcp"));
         self
     }
-    pub fn with_chatgpt_resource(mut self, resource: &str) -> Result<Self, Error> {
-        self.chatgpt = Some((
+    pub fn with_chatgpt_resource(self, resource: &str) -> Result<Self, Error> {
+        self.with_mcp_resource(resource)
+    }
+    /// Additional ingress resources are operator configuration, never caller URLs.
+    pub fn with_mcp_resource(mut self, resource: &str) -> Result<Self, Error> {
+        if self.mcp_resources.len() >= 8
+            || resource == self.verifier.resource
+            || self.mcp_resources.contains_key(resource)
+        {
+            return Err(Error::Configuration);
+        }
+        self.mcp_resources.insert(
             resource.into(),
             self.verifier.clone().for_resource(resource)?,
-        ));
+        );
         Ok(self)
     }
     #[cfg(test)]
@@ -219,14 +230,12 @@ async fn invoke(
     let mut resources = request.headers().get_all("x-gtd-mcp-resource").iter();
     let verifier = match resources.next() {
         None => service.verifier.clone(),
-        Some(resource) => match &service.chatgpt {
-            Some((expected, verifier))
-                if (mcp || !has_body)
-                    && resource == expected.as_str()
-                    && resources.next().is_none() =>
-            {
-                verifier.clone()
-            }
+        Some(resource) => match resource
+            .to_str()
+            .ok()
+            .and_then(|r| service.mcp_resources.get(r))
+        {
+            Some(verifier) if (mcp || !has_body) && resources.next().is_none() => verifier.clone(),
             _ => return failure(StatusCode::BAD_REQUEST, "invalid_request", id),
         },
     };
