@@ -34,6 +34,8 @@ the checkout. Leave credential values out of TOML and shell history.
 permit certificate issuance. `ingress = "tunnel"` keeps ingress on loopback; see
 [integrations](integrations.md) for a Cloudflare Tunnel configuration. A private
 website can also be placed behind your own VPN/reverse proxy.
+For private MCP access on that website origin, enable `[private_mcp]` with
+`ingress = "tunnel"` and follow the [Tailscale and Hermes setup](integrations.md#private-mcp-over-tailscale).
 
 ```sh
 python3 deploy/gtd.py validate

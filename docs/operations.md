@@ -93,3 +93,11 @@ schema. Never restore an old database snapshot over subsequent user writes. If a
 migration changes compatibility, use its separately rehearsed rollback procedure
 or reconcile later writes explicitly. A failed upgrade must leave evidence and
 preserve both release configurations.
+
+When enabling private MCP, retain the preceding service, adapter, gateway, and
+OAuth configuration together. Add Hermes to the managed OAuth clients used for
+account revocation and recovery. A rollback to a release without private-resource
+support must remove `additional_mcp_resources` from its service configuration,
+remove the private ingress/routes, and disable the Hermes client. Revoke its
+outstanding grants before removing it from recovery configuration. Preserve all
+task writes and keep the current identity and task databases.

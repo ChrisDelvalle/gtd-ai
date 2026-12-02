@@ -152,9 +152,9 @@ class GatewayConfiguration(Installation):
 
         value, root, layout = gtd.config(self.path)
         image = os.environ["GTD_TEST_STAGING_GATEWAY_IMAGE"]
-        for mode in ("direct", "tunnel"):
-            candidate = self.directory / ("Caddyfile-" + mode)
-            candidate.write_text(gtd.ingress({**value, "ingress": mode}, layout))
+        for mode, private in (("direct", False), ("tunnel", False), ("tunnel", True)):
+            candidate = self.directory / ("Caddyfile-" + mode + str(private))
+            candidate.write_text(gtd.ingress({**value, "ingress": mode, "private_mcp":{"enabled":private}}, layout))
             result = subprocess.run(
                 [
                     "docker",
