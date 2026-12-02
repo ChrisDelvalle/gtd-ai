@@ -19,7 +19,12 @@ class Provider:
             self.writes.append((path, method, deepcopy(body)))
             if path != prefix+'/clients' or method != 'POST':
                 raise AssertionError('Only additive client registration is permitted')
-            self.clients.append(dict(deepcopy(body), id=str(uuid.uuid4())))
+            client=dict(deepcopy(body), id=str(uuid.uuid4()))
+            # Keycloak normalizes this field to id.token.claim when omitted.
+            for mapper in client.get('protocolMappers',[]):
+                config=mapper['config']
+                config.setdefault('userinfo.token.claim',config.get('id.token.claim','false'))
+            self.clients.append(client)
             return None
         if path == prefix:
             return {'attributes': {'gtd_'+self.layout.environment+'_database': self.manifest['database_identity']}}
@@ -47,6 +52,8 @@ class PrivateMCP(unittest.TestCase):
         self.assertFalse(client['implicitFlowEnabled'])
         self.assertEqual(audience['attributes']['resource_url'], self.manifest['website']+'mcp')
         self.assertEqual(client['protocolMappers'][1]['config']['included.client.audience'], audience['clientId'])
+        self.assertEqual(client['protocolMappers'][0]['config']['userinfo.token.claim'],'true')
+        self.assertEqual(client['protocolMappers'][1]['config']['userinfo.token.claim'],'false')
         self.assertEqual(private_mcp.client_ids(self.manifest,self.layout)[-1], 'gtd-staging-hermes')
         self.assertNotIn('gtd-staging-hermes',private_mcp.client_ids({},self.layout))
 

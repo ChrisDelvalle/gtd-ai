@@ -59,11 +59,11 @@ def definitions(manifest, layout):
               'protocolMapper': 'oidc-usermodel-attribute-mapper',
               'config': {'user.attribute': 'gtd_generation', 'claim.name': 'gtd_generation',
                          'jsonType.label': 'String', 'access.token.claim': 'true',
-                         'id.token.claim': 'true', 'multivalued': 'false'}},
+                         'id.token.claim': 'true', 'userinfo.token.claim': 'true', 'multivalued': 'false'}},
              {'name': 'gtd-resource', 'protocol': 'openid-connect',
               'protocolMapper': 'oidc-audience-mapper',
               'config': {'included.client.audience': audience,
-                         'access.token.claim': 'true', 'id.token.claim': 'false'}},
+                         'access.token.claim': 'true', 'id.token.claim': 'false', 'userinfo.token.claim': 'false'}},
          ]},
     ]
 
