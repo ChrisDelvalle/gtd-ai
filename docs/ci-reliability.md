@@ -72,3 +72,11 @@ fixture now waits for the host height to match the rendered surface and for scro
 clamping to paint before the next click. Dedicated display-timeout tests retain
 the unresponsive-host scenario. The draft test retains its collapse/reopen and
 saved-value assertions without retries or forced clicks.
+
+The demo's cross-card undo scenario waits for the viewer exit to finish before
+clicking in the restored inline card, then waits for the undone task's completion
+control to be enabled before reopening the chart. A retained Linux WebKit trace
+showed the undo click occurring during viewer exit: the surrounding conversation
+changed width between pointer-down and pointer-up, so the click missed. The chart
+correctly retained the completed state. The check still uses native clicks and
+requires the restored task to appear in the chart drilldown.

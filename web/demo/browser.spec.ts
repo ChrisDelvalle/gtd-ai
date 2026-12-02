@@ -734,9 +734,15 @@ for (const width of [390, 1440]) {
     ).toHaveCount(0);
     await chart.getByRole("button", { name: "Close task list" }).click();
     await page.getByRole("button", { name: "Close expanded view" }).click();
+    // Closing the viewer restores the conversation width after its exit
+    // animation. A child-frame click can otherwise use the old coordinates.
+    await expect(page.locator(".chat-demo")).not.toHaveClass(/has-viewer/);
     await task
       .getByRole("button", { name: "Undo last change", exact: true })
       .click();
+    await expect(task.getByRole("button", {
+      name: `Mark complete: ${title}`, exact: true,
+    })).toBeEnabled();
     await chart
       .getByRole("button", { name: "Expand view", exact: true })
       .click();
