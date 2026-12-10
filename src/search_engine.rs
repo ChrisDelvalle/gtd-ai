@@ -17,7 +17,7 @@ pub(crate) const CHUNK_BYTES: usize = 1024 * 1024;
 pub(crate) const SEARCH_PAGE: usize = 1000;
 
 pub(crate) fn key(q: &str, h: i64) -> String {
-    format!("{:x}", Sha256::digest(format!("{h}:{q}")))
+    hex::encode(Sha256::digest(format!("{h}:{q}")))
 }
 pub(crate) fn remaining(deadline: Instant) -> Result<Duration> {
     deadline

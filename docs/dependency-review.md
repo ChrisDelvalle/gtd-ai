@@ -10,40 +10,20 @@ requirements as well as library code.
 lockfiles against the reviewed SPDX license set. Missing or newly introduced
 licenses fail CI and need a deliberate compatibility and attribution review.
 
-## Narrow advisory exceptions
+## OpenID Connect security updates
 
-The locked OpenID Connect library (`openidconnect 4.0.1`) depends on `rsa 0.9.10`
-and `crypto-bigint 0.5.5`. These versions have private-key timing advisories
-[RUSTSEC-2023-0071](https://rustsec.org/advisories/RUSTSEC-2023-0071.html) and
-[RUSTSEC-2026-0387](https://rustsec.org/advisories/RUSTSEC-2026-0387.html).
-GTD uses the library to verify provider ID-token signatures with public keys.
-It does not load RSA private keys, sign tokens, or decrypt RSA ciphertexts with
-these crates. Provider signing remains inside Keycloak; bearer verification uses
-the separately configured JWT verifier.
+GTD pins OpenID Connect to the [upstream revision `9edc936b`](https://github.com/ramosbugs/openidconnect-rs/commit/9edc936b331641cf3e4841bd192c9268ad70e004).
+It contains the [RSA 0.10 upgrade](https://github.com/ramosbugs/openidconnect-rs/pull/259)
+and the HMAC signature length fix, both merged after release 4.1.0. RSA 0.10
+resolves [RUSTSEC-2023-0071](https://rustsec.org/advisories/RUSTSEC-2023-0071.html).
+The updated elliptic curve and Curve25519 libraries also supersede the versions
+covered by RUSTSEC-2026-0387 and RUSTSEC-2026-0620. These three exceptions have
+been removed. GTD uses OpenID Connect for website sign-in and verifies Keycloak
+signatures with the provider's public keys.
 
-The two exceptions in `deny.toml` apply only to that reviewed use. The repository
-check pins the affected chain and rejects new private-key use in source. Review
-and remove the exceptions when the upstream OIDC library adopts the fixed RSA
-major version. Do not copy these exceptions into a signing/decryption service.
-
-All other advisory findings from the preparation audit were resolved by updating
-the affected lockfile entries and retesting. This is a point-in-time assessment;
-future CI advisory results take precedence.
-
-## Curve25519 backend advisory
-
-[RUSTSEC-2026-0620](https://rustsec.org/advisories/RUSTSEC-2026-0620.html) affects
-the AVX-512 backend of `curve25519-dalek`. The locked `4.1.3`, reached through
-`openidconnect 4.0.1` and `ed25519-dalek 2.2.0`, enables that backend only with a
-nightly compiler. The advisory explicitly lists stable compilation as a
-workaround for this version. Supported local, CI, and container builds use stable
-Rust 1.93.0 and do not enter the affected backend. Nightly builds are unsupported.
-
-The exact advisory exception is guarded by the locked dependency versions, the
-repository toolchain pin, and the container compiler pin. Reassess it before
-changing these inputs. Remove it when the upstream OIDC dependency supports a
-patched Curve25519 release. The advisory's patched major version cannot replace
-this transitive dependency through a compatible lockfile update.
+Use a crates.io release when it contains both upstream fixes, then remove the
+Git source allowance in `deny.toml`. Check website sign-in, session renewal, and
+MCP audience isolation with the candidate.
 
 ## Calendar library maintenance
 
@@ -63,8 +43,7 @@ before the next dependency review (by December 20, 2026). Migration must preserv
 stored formats, timezone and DST behavior, recurrence results, and frozen
 snapshots. Timezone database updates are a particular concern now that upstream
 maintenance has ended; do not treat the current bundled rules as permanently
-current. Keep these two exceptions separate from the RSA usage exceptions and
-remove them once the dependency graph no longer includes the affected crates.
+current. Remove these exceptions once the dependency graph no longer includes the affected crates.
 
 ## Redistributed notices
 

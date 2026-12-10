@@ -136,7 +136,12 @@ fn access_token_contract_and_untrusted_headers() {
     };
     let hmac = format!(
         "Bearer {}",
-        encode(&h, &good, &EncodingKey::from_secret(b"not an RSA key")).unwrap()
+        encode(
+            &h,
+            &good,
+            &EncodingKey::from_secret(b"not an RSA key").unwrap()
+        )
+        .unwrap()
     );
     assert!(matches!(verifier.verify(&hmac), Err(Error::InvalidToken)));
     for value in [

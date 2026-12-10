@@ -3,17 +3,11 @@ all-features = true
 
 [advisories]
 version = 2
-# Exact locked chain: openidconnect 4.0.1 -> rsa 0.9.10 -> crypto-bigint 0.5.5.
-# GTD uses it only to verify public signatures; no RSA private operations.
-# See docs/dependency-review.md and the source/lockfile guard.
 ignore = [
-  { id = "RUSTSEC-2023-0071", reason = "Public-key verification only; GTD never signs/decrypts with the rsa crate" },
-  { id = "RUSTSEC-2026-0387", reason = "Transitive rsa verification uses public inputs, not secret-integer operations" },
   # Maintenance notices, not disclosed vulnerabilities. Exact versions are
   # guarded by check-repository.py; migration scope is in dependency-review.md.
   { id = "RUSTSEC-2026-0543", reason = "chrono maintenance ended; no patched version; calendar migration tracked in docs/dependency-review.md" },
   { id = "RUSTSEC-2026-0555", reason = "chrono-tz maintenance ended; no patched version; timezone migration tracked in docs/dependency-review.md" },
-  { id = "RUSTSEC-2026-0620", reason = "Locked curve25519-dalek 4.1.3 enables affected AVX-512 only on nightly; supported builds pin stable Rust 1.93.0; guarded in check-repository.py" },
 ]
 
 [licenses]
@@ -28,3 +22,5 @@ wildcards = "deny"
 [sources]
 unknown-registry = "deny"
 unknown-git = "deny"
+# Temporary upstream pin for the RSA and HMAC fixes. See dependency-review.md.
+allow-git = ["https://github.com/ramosbugs/openidconnect-rs"]

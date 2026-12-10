@@ -47,7 +47,7 @@ impl CookieKey {
     }
 }
 fn hash(value: &str) -> String {
-    format!("{:x}", Sha256::digest(value.as_bytes()))
+    hex::encode(Sha256::digest(value.as_bytes()))
 }
 
 #[derive(Clone)]

@@ -225,7 +225,7 @@ impl SqliteSessions {
     }
 }
 fn key(id: &Id) -> String {
-    format!("{:x}", Sha256::digest(id.to_string().as_bytes()))
+    hex::encode(Sha256::digest(id.to_string().as_bytes()))
 }
 fn store_error(_: AuthError) -> session_store::Error {
     session_store::Error::Backend("Session storage unavailable".into())
@@ -330,7 +330,7 @@ fn unavailable() -> Response {
     )
 }
 pub async fn require_auth(auth: AuthSession, request: Request, next: Next) -> Response {
-    if auth.user.is_none() {
+    if auth.user().await.is_none() {
         return failure(
             StatusCode::UNAUTHORIZED,
             "authentication_required",
@@ -349,11 +349,13 @@ pub async fn status(
         .lock()
         .map(|store| store.environment())
         .unwrap_or("unknown".into());
-    Json(json!({"authenticated":auth.user.is_some(),"enabled":true,"environment":environment}))
+    Json(
+        json!({"authenticated":auth.user().await.is_some(),"enabled":true,"environment":environment}),
+    )
 }
 pub async fn login(
     State(state): State<crate::web::WebState>,
-    mut auth: AuthSession,
+    auth: AuthSession,
     session: Session,
     Json(credentials): Json<Credentials>,
 ) -> Response {
@@ -428,7 +430,7 @@ pub async fn login(
     }));
     Json(json!({"authenticated":true})).into_response()
 }
-pub async fn logout(mut auth: AuthSession) -> Response {
+pub async fn logout(auth: AuthSession) -> Response {
     match auth.logout().await {
         Ok(_) => Json(json!({"authenticated":false})).into_response(),
         Err(_) => unavailable(),

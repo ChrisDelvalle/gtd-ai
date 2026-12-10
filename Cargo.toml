@@ -37,31 +37,33 @@ workflow-benchmarks = ["postgres-storage"]
 axum = "0.8"
 chrono = { version = "0.4", features = ["serde"] }
 rmcp = { version = "3.5", features = ["transport-io"] }
-rusqlite = { version = "0.41.1", features = ["bundled", "backup", "functions"] }
+rusqlite = { version = "0.43.0", features = ["bundled", "backup", "functions"] }
 schemars = "1"
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+serde_json = "1.0.157"
 thiserror = "2"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "process", "io-util", "net", "fs", "time", "sync"] }
-tower-http = { version = "0.6", features = ["fs", "limit", "set-header"] }
-nix = { version = "0.30", features = ["signal", "process"] }
+tower-http = { version = "0.7", features = ["fs", "limit", "set-header"] }
+nix = { version = "0.32", features = ["signal", "process"] }
 uuid = { version = "1", features = ["v4"] }
 url = "2"
-sha2 = "=0.10.9"
+sha2 = "=0.11.3"
+hex = "0.4"
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls"] }
 chrono-tz = "0.10"
 rrule = "0.14"
 charabia = "=0.10.0"
-axum-login = "=0.18.0"
-tower-sessions = { version = "=0.14.0", default-features = false, features = ["axum-core"] }
+axum-login = "=0.19.0"
+tower-sessions = { version = "=0.15.0", default-features = false, features = ["axum-core"] }
 bcrypt = "=0.19.3"
 async-trait = "0.1"
 time = "0.3"
 postgres = { version = "=0.19.14", features = ["with-uuid-1"], optional = true }
 r2d2 = { version = "=0.8.10", optional = true }
 r2d2_postgres = { version = "=0.18.2", optional = true }
-jsonwebtoken = { version = "=11.1.0", default-features = false, features = ["aws_lc_rs", "use_pem"], optional = true }
-openidconnect = { version = "=4.0.1", default-features = false, features = ["reqwest-blocking", "rustls-tls", "timing-resistant-secret-traits"], optional = true }
+jsonwebtoken = { version = "=12.0.0", default-features = false, features = ["aws_lc_rs", "use_pem"], optional = true }
+# Switch back to crates.io once a release includes both upstream security fixes.
+openidconnect = { version = "=4.1.0", git = "https://github.com/ramosbugs/openidconnect-rs", rev = "9edc936b331641cf3e4841bd192c9268ad70e004", default-features = false, features = ["reqwest-blocking", "rustls-tls", "timing-resistant-secret-traits"], optional = true }
 
 [dev-dependencies]
 tempfile = "3"

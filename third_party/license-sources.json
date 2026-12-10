@@ -1,10 +1,10 @@
 [
   {
     "package": "axum-login",
-    "version": "0.18.0",
-    "url": "https://raw.githubusercontent.com/maxcountryman/axum-login/93ec03235d3e8eecf0ca9fec9d24840903541caa/LICENSE",
+    "version": "0.19.0",
+    "url": "https://raw.githubusercontent.com/maxcountryman/axum-login/06e58885890ebc7a04677d3a84884ca1a963587a/LICENSE",
     "sha256": "f15bf5474582f725b331ee8a5e19121ac3f6cd5c4fe508b5c7172017241e5129",
-    "file": "third_party/licenses/axum-login-0.18.0.txt"
+    "file": "third_party/licenses/axum-login-0.19.0.txt"
   },
   {
     "package": "charabia",
@@ -85,10 +85,10 @@
   },
   {
     "package": "tower-sessions-core",
-    "version": "0.14.0",
-    "url": "https://raw.githubusercontent.com/maxcountryman/tower-sessions/b58463dc93fac49669e33f4b98af5455f0f332c2/LICENSE",
+    "version": "0.15.0",
+    "url": "https://raw.githubusercontent.com/maxcountryman/tower-sessions/92ad0268f4948a026a287979a5f1545f04d4a457/LICENSE",
     "sha256": "81e729db46699dc38143ab423791259022f35ef8b331702d4540a0f3dbe3d7bf",
-    "file": "third_party/licenses/tower-sessions-core-0.14.0.txt"
+    "file": "third_party/licenses/tower-sessions-core-0.15.0.txt"
   },
   {
     "package": "whatlang",

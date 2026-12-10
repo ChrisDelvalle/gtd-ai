@@ -266,7 +266,7 @@ impl Snapshot {
             &rows,
         ))
         .map_err(|_| Error::LegacySource)?;
-        let digest = format!("{:x}", Sha256::digest(bytes));
+        let digest = hex::encode(Sha256::digest(bytes));
         tx.commit().map_err(|_| Error::LegacySource)?;
         Ok(Self {
             report: Report {

@@ -65,7 +65,7 @@ for path in paths:
                 or str(resolved.relative_to(root)) not in known
             ):
                 errors.append(f"{path}: missing tracked link {target}")
-# The two documented RSA advisory exceptions are bound to this exact chain.
+# Bind the documented calendar advisory exceptions to their reviewed versions.
 import tomllib
 
 packages = {
@@ -73,28 +73,11 @@ packages = {
     for p in tomllib.loads((root / "Cargo.lock").read_text())["package"]
 }
 for name, version in {
-    "openidconnect": "4.0.1",
-    "rsa": "0.9.10",
-    "crypto-bigint": "0.5.5",
     "chrono": "0.4.45",
     "chrono-tz": "0.10.4",
-    "ed25519-dalek": "2.2.0",
-    "curve25519-dalek": "4.1.3",
 }.items():
     if packages.get(name) != version:
         errors.append("Re-review the narrowly scoped advisory exception for " + name)
-if tomllib.loads((root / "rust-toolchain.toml").read_text())["toolchain"]["channel"] != "1.93.0":
-    errors.append("Re-review the AVX-512 advisory exception before changing the stable compiler")
-if "rust:1.93-bookworm@sha256:" not in (root / "deploy/multi-user/Dockerfile").read_text():
-    errors.append("Re-review the AVX-512 advisory exception before changing the image compiler")
-for path in (root / "src").rglob("*.rs"):
-    if re.search(
-        r"CoreRsaPrivateSigningKey|rsa::RsaPrivateKey|rsa::pkcs1v15::DecryptingKey",
-        path.read_text(),
-    ):
-        errors.append(
-            str(path.relative_to(root)) + ": private RSA use requires advisory review"
-        )
 # New JavaScript licenses require review, including transitive and build tools.
 # Runtime notices are separately retained by the browser build and adapter image.
 reviewed_js_licenses = {"MIT", "Apache-2.0", "ISC", "BSD-2-Clause", "BSD-3-Clause"}

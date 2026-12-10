@@ -188,10 +188,9 @@ fn route(state: &mut State, method: &str, url: &url::Url, bytes: &[u8]) -> (u16,
         assert_eq!(credentials[0]["temporary"], true);
         state.password_hashes.insert(
             id.into(),
-            format!(
-                "{:x}",
-                Sha256::digest(credentials[0]["value"].as_str().unwrap().as_bytes())
-            ),
+            hex::encode(Sha256::digest(
+                credentials[0]["value"].as_str().unwrap().as_bytes(),
+            )),
         );
     }
     user.as_object_mut()
@@ -276,7 +275,7 @@ fn provider_response_loss_recovers_without_duplicates_or_credential_replay() {
     let (subject, user) = state.users.iter().next().unwrap();
     assert_eq!(
         state.password_hashes[subject],
-        format!("{:x}", Sha256::digest(password.as_bytes()))
+        hex::encode(Sha256::digest(password.as_bytes()))
     );
     assert_eq!(user["requiredActions"], json!(["UPDATE_PASSWORD"]));
     assert!(

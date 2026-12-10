@@ -86,10 +86,9 @@ pub(crate) fn query_key<T: Serialize>(input: &T) -> Result<Value> {
     for key in ["cursor", "offset", "limit"] {
         value.as_object_mut().unwrap().remove(key);
     }
-    Ok(json!(format!(
-        "{:x}",
-        Sha256::digest(serde_json::to_vec(&value)?)
-    )))
+    Ok(json!(hex::encode(Sha256::digest(serde_json::to_vec(
+        &value
+    )?))))
 }
 pub(super) fn pagination(
     c: &Connection,
