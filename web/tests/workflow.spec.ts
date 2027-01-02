@@ -472,11 +472,18 @@ for (const bridgeKind of ["mcp", "chatgpt", "adapter"] as const) {
           name: "Apply my edited fields to latest version",
         })
         .click();
-      await frame.getByRole("button", { name: "Save changes" }).click();
-      await expect(
-        frame.getByRole("button", { name: "Save changes" }),
-      ).toBeDisabled();
-      await frame.getByRole("button", { name: "Close details" }).click();
+      const inspector = frame.getByRole("dialog", { name: "Task inspector" });
+      const saveChanges = inspector.getByRole("button", {
+        name: "Save changes",
+      });
+      const savedStatus = inspector.getByRole("status").filter({
+        hasText: "All changes saved",
+      });
+      await expect(saveChanges).toBeEnabled();
+      await saveChanges.click();
+      await expect(savedStatus).toHaveCount(1);
+      await inspector.getByRole("button", { name: "Close details" }).click();
+      await expect(inspector).toHaveCount(0);
       await taskMenu();
       await menuItem("Edit").click();
       await expect(frame.getByLabel("Deadline", { exact: true })).toHaveValue(
@@ -496,11 +503,11 @@ for (const bridgeKind of ["mcp", "chatgpt", "adapter"] as const) {
       await expect(frame.getByLabel("Deadline", { exact: true })).toHaveValue(
         "",
       );
-      await frame.getByRole("button", { name: "Save changes" }).click();
-      await expect(
-        frame.getByRole("button", { name: "Save changes" }),
-      ).toBeDisabled();
-      await frame.getByRole("button", { name: "Close details" }).click();
+      await expect(saveChanges).toBeEnabled();
+      await saveChanges.click();
+      await expect(savedStatus).toHaveCount(1);
+      await inspector.getByRole("button", { name: "Close details" }).click();
+      await expect(inspector).toHaveCount(0);
       await expect
         .poll(
           async () =>
